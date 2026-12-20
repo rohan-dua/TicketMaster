@@ -1,5 +1,11 @@
 ---
 const title = "TicketMaster";
+const event = {
+  id: "concert-2026",
+  name: "BookMyFair Live",
+  venue: "Mumbai Arena",
+  date: "31 December 2026",
+};
 ---
 
 <!doctype html>
@@ -10,9 +16,55 @@ const title = "TicketMaster";
     <title>{title}</title>
   </head>
   <body>
-    <main>
-      <h1>{title}</h1>
-      <p>Deployment health is available at <a href="/api/health">/api/health</a>.</p>
+    <main class="shell">
+      <nav><strong>{title}</strong><a href="/api/health">System status</a></nav>
+      <section class="hero">
+        <div>
+          <span class="eyebrow">Featured event</span>
+          <h1>{event.name}</h1>
+          <p>{event.venue} · {event.date}</p>
+          <button id="join">Enter waiting room</button>
+        </div>
+        <div class="date-card" aria-label="Event date">
+          <strong>31</strong>
+          <span>DEC</span>
+        </div>
+      </section>
     </main>
+    <script>
+      document.querySelector("#join")?.addEventListener("click", async (event) => {
+        const button = event.currentTarget as HTMLButtonElement;
+        button.disabled = true;
+        button.textContent = "Joining...";
+
+        const response = await fetch("/api/waiting/join", { method: "POST" });
+        if (!response.ok) {
+          button.disabled = false;
+          button.textContent = "Try again";
+          return;
+        }
+
+        const data = await response.json();
+        window.location.href = `/waiting/${data.eventId}`;
+      });
+    </script>
   </body>
 </html>
+
+<style is:global>
+  :root { font-family: Inter, system-ui, sans-serif; color: #17151f; background: #f7f5fa; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .shell { max-width: 960px; margin: 0 auto; padding: 24px; }
+  nav { display: flex; justify-content: space-between; align-items: center; }
+  nav a { color: #6254b7; }
+  .hero { margin-top: 48px; min-height: 420px; display: flex; align-items: center; justify-content: space-between; gap: 32px; border-radius: 24px; padding: 64px; background: linear-gradient(135deg, #fff 0%, #eeeaff 100%); box-shadow: 0 20px 60px rgba(53, 43, 94, .12); }
+  .eyebrow { color: #6254b7; font-weight: 800; text-transform: uppercase; letter-spacing: .12em; }
+  h1 { margin: 12px 0 8px; font-size: clamp(40px, 8vw, 72px); line-height: .96; }
+  button { border: 0; border-radius: 10px; padding: 14px 20px; margin-top: 24px; background: #6254b7; color: white; font-weight: 800; cursor: pointer; }
+  button:disabled { opacity: .65; }
+  .date-card { width: 180px; aspect-ratio: 1; border-radius: 20px; display: grid; place-content: center; text-align: center; background: #6254b7; color: white; transform: rotate(3deg); }
+  .date-card strong { font-size: 72px; line-height: 1; }
+  .date-card span { font-weight: 800; letter-spacing: .2em; }
+  @media (max-width: 640px) { .hero { padding: 32px; flex-direction: column-reverse; align-items: flex-start; } .date-card { width: 120px; } }
+</style>

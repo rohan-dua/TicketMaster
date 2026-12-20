@@ -1,0 +1,67 @@
+---
+const { eventId } = Astro.params;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Choose a seat</title>
+  </head>
+  <body>
+    <main>
+      <span class="brand">TicketMaster</span>
+      <section class="card">
+        <p class="eyebrow">Admission confirmed</p>
+        <h1>Choose your seat</h1>
+        <div id="seats" class="seats" aria-label="Available seats"></div>
+        <p id="message" role="status"></p>
+      </section>
+    </main>
+    <script define:vars={{ eventId }}>
+      const seats = document.querySelector("#seats");
+      const message = document.querySelector("#message");
+
+      for (let index = 1; index <= 20; index += 1) {
+        const seatId = `A-${String(index).padStart(2, "0")}`;
+        const button = document.createElement("button");
+        button.textContent = seatId;
+        button.addEventListener("click", async () => {
+          button.disabled = true;
+          message.textContent = "Reserving...";
+          const response = await fetch(`/api/reserve?eventId=${encodeURIComponent(eventId)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ seatId }),
+          });
+          const data = await response.json();
+          if (response.ok) {
+            message.textContent = `Reserved ${data.seatId}. Booking: ${data.bookingId}`;
+            button.className = "reserved";
+          } else {
+            message.textContent = data.error === "NOT_ADMITTED"
+              ? "Your admission has expired. Please join the waiting room again."
+              : `Seat unavailable: ${data.error}`;
+            button.disabled = false;
+          }
+        });
+        seats.append(button);
+      }
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  :root { font-family: Inter, system-ui, sans-serif; color: #17151f; background: #f6f4fa; }
+  body { margin: 0; }
+  main { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+  .brand { position: absolute; top: 24px; left: 24px; font-weight: 900; color: #6254b7; }
+  .card { width: min(720px, 100%); text-align: center; background: white; border-radius: 24px; padding: 48px 32px; box-shadow: 0 20px 60px rgba(53,43,94,.12); }
+  .eyebrow { color: #6254b7; font-weight: 800; text-transform: uppercase; letter-spacing: .12em; }
+  .seats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: 32px 0 20px; }
+  .seats button { border: 0; border-radius: 8px; padding: 14px 6px; background: #eeeaff; color: #6254b7; font-weight: 800; cursor: pointer; }
+  .seats button.reserved { background: #6254b7; color: white; }
+  #message { min-height: 24px; }
+  @media (max-width: 500px) { .seats { grid-template-columns: repeat(4, 1fr); } }
+</style>

@@ -1,0 +1,78 @@
+---
+const { eventId } = Astro.params;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Waiting room</title>
+  </head>
+  <body>
+    <main>
+      <span class="brand">TicketMaster</span>
+      <section class="card" aria-live="polite">
+        <div class="spinner" id="spinner"></div>
+        <p class="eyebrow" id="eyebrow">You're in the queue</p>
+        <h1 id="title">Finding your place...</h1>
+        <p id="detail">Please keep this page open.</p>
+        <button id="continue" hidden>Choose seats</button>
+      </section>
+    </main>
+    <script define:vars={{ eventId }}>
+      const title = document.querySelector("#title");
+      const detail = document.querySelector("#detail");
+      const eyebrow = document.querySelector("#eyebrow");
+      const spinner = document.querySelector("#spinner");
+      const continueButton = document.querySelector("#continue");
+
+      async function refresh() {
+        const response = await fetch(`/api/waiting/status?eventId=${encodeURIComponent(eventId)}`);
+        if (!response.ok) return;
+        const data = await response.json();
+
+        if (data.admitted) {
+          spinner?.setAttribute("hidden", "");
+          eyebrow.textContent = "You're admitted";
+          title.textContent = "Your seats are ready";
+          detail.textContent = "You have a limited admission window.";
+          continueButton.hidden = false;
+          continueButton.onclick = () => window.location.href = `/events/${eventId}/booking`;
+          return true;
+        }
+
+        if (data.position > 0) {
+          title.textContent = `You're #${data.position} in line`;
+          detail.textContent = `${data.queueSize} people are currently in this waiting room.`;
+        } else {
+          title.textContent = "Checking your place...";
+        }
+        return false;
+      }
+
+      let admitted = await refresh();
+      const timer = setInterval(async () => {
+        if (admitted) {
+          clearInterval(timer);
+          return;
+        }
+        admitted = await refresh();
+      }, 3000);
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  :root { font-family: Inter, system-ui, sans-serif; color: #17151f; background: #f6f4fa; }
+  body { margin: 0; }
+  main { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+  .brand { position: absolute; top: 24px; left: 24px; font-weight: 900; color: #6254b7; }
+  .card { width: min(520px, 100%); text-align: center; background: white; border-radius: 24px; padding: 56px 32px; box-shadow: 0 20px 60px rgba(53,43,94,.12); }
+  .spinner { width: 72px; height: 72px; margin: 0 auto 24px; border: 8px solid #eeeaff; border-top-color: #6254b7; border-radius: 50%; animation: spin 1s linear infinite; }
+  [hidden] { display: none !important; }
+  .eyebrow { color: #6254b7; font-weight: 800; text-transform: uppercase; letter-spacing: .12em; }
+  h1 { margin: 12px 0; }
+  button { border: 0; border-radius: 10px; padding: 14px 20px; background: #6254b7; color: white; font-weight: 800; cursor: pointer; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
