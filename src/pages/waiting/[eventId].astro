@@ -51,14 +51,18 @@ const { eventId } = Astro.params;
         return false;
       }
 
-      let admitted = await refresh();
-      const timer = setInterval(async () => {
-        if (admitted) {
-          clearInterval(timer);
-          return;
-        }
-        admitted = await refresh();
-      }, 3000);
+      async function startPolling() {
+        let admitted = await refresh();
+        const timer = setInterval(async () => {
+          if (admitted) {
+            clearInterval(timer);
+            return;
+          }
+          admitted = await refresh();
+        }, 3000);
+      }
+
+      startPolling();
     </script>
   </body>
 </html>
