@@ -5,11 +5,9 @@ import { Redis } from "@upstash/redis";
 export const prerender = false;
 
 export const GET: APIRoute = async () => {
-  const mongoUri = import.meta.env.MONGODB_URI;
-  const redisUrl =
-    import.meta.env.UPSTASH_REDIS_REST_URL
-  const redisToken =
-    import.meta.env.UPSTASH_REDIS_REST_TOKEN
+  const mongoUri = process.env.MONGODB_URI ?? import.meta.env.MONGODB_URI;
+  const redisUrl = process.env.UPSTASH_REDIS_REST_URL ?? import.meta.env.UPSTASH_REDIS_REST_URL
+  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN ?? import.meta.env.UPSTASH_REDIS_REST_TOKEN
 
   const checks: Record<string, "ok" | "missing" | "error"> = {
     mongo: mongoUri ? "ok" : "missing",
